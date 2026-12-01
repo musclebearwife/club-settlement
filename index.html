@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>결산한장 — 통장 내역으로 만드는 회계결산 보고서</title>
+<meta name="description" content="소모임·교회·동호회 통장 내역(엑셀·CSV)을 올리면 자동 분류부터 결산 보고서 엑셀까지 1분 만에. 모든 처리는 브라우저 안에서만 이루어집니다." />
+<meta name="theme-color" content="#f5f7fc" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="결산한장 — 통장 내역으로 만드는 회계결산 보고서" />
+<meta property="og:description" content="은행 거래내역 엑셀·CSV를 올리면 자동 분류하고 결산 보고서로 만들어 드립니다. 서버 전송 없이 브라우저에서만 처리." />
+<meta property="og:locale" content="ko_KR" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f5fe0'/%3E%3Cpath d='M18 44V20h6v9h11v-9h6v24h-6v-9H24v9z' fill='white'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
+<link rel="stylesheet" href="styles.css" />
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<noscript>
+  <div style="margin:0;padding:14px 20px;background:#fff4e5;color:#7a4a00;font:14px/1.6 system-ui,sans-serif;">
+    이 도구는 브라우저에서 직접 계산합니다. JavaScript를 켜면 통장 내역을 올려 결산 보고서를 만들 수 있습니다.
+  </div>
+</noscript>
+<a class="skip-link" href="#importSection">본문으로 바로 가기</a>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="#top" aria-label="결산한장 홈">
+      <span class="brand-mark" aria-hidden="true">₩</span>
+      <span class="brand-text">
+        <strong>결산한장</strong>
+        <small>통장 내역 → 결산 보고서</small>
+      </span>
+    </a>
+    <nav class="head-nav" aria-label="주요 메뉴">
+      <a class="nav-link" href="#howItWorks">사용 방법</a>
+      <a class="nav-link" href="#support">후원·문의</a>
+      <a class="btn btn-primary btn-sm" href="#importSection">무료로 시작</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="app">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <p class="hero-badge">
+        <span class="dot-live" aria-hidden="true"></span>
+        설치·회원가입 없이 브라우저에서 바로
+      </p>
+      <h1 class="hero-title">
+        통장 내역 한 장이면,<br />
+        <span class="grad">회계결산</span>이 끝납니다.
+      </h1>
+      <p class="hero-sub">
+        소모임·교회·동호회 통장 내역 파일을 올리면 <strong>자동 분류</strong>부터
+        <strong>제출용 결산 보고서</strong>까지 1분 만에 정리해 드립니다.
+      </p>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="heroSampleBtn">
+          샘플로 3초 만에 체험
+        </button>
+        <a class="btn btn-ghost btn-lg" href="#importSection">내 파일로 시작하기</a>
+      </div>
+      <p class="privacy-badge" role="note">
+        <span class="lock" aria-hidden="true">🔒</span>
+        입력하신 통장 내역은 서버로 전송되지 않고 브라우저 안에서만 처리됩니다
+      </p>
+      <ul class="hero-points" id="howItWorks">
+        <li><span class="pt-num">01</span><strong>내역 올리기</strong><span>엑셀·CSV·복사한 표</span></li>
+        <li><span class="pt-num">02</span><strong>자동 분류 확인</strong><span>필요하면 한 줄만 고치면 끝</span></li>
+        <li><span class="pt-num">03</span><strong>보고서 내보내기</strong><span>엑셀 2장 · 인쇄·PDF</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="wrap page-body">
+    <!-- 1. 가져오기 -->
+    <section class="card" id="importSection" aria-labelledby="importTitle">
+      <div class="card-head">
+        <h2 id="importTitle"><span class="num-chip">1</span> 내역 가져오기</h2>
+        <p class="card-sub">국민·신한·하나·우리·농협·카카오뱅크·토스뱅크 등 주요 은행 거래내역 양식을 자동으로 인식합니다.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="내역 입력 방식">
+        <button class="tab is-active" type="button" role="tab" id="tabFile" aria-selected="true" aria-controls="panelFile">파일 올리기</button>
+        <button class="tab" type="button" role="tab" id="tabPaste" aria-selected="false" aria-controls="panelPaste">직접 붙여넣기</button>
+      </div>
+
+      <div class="tab-panel" id="panelFile" role="tabpanel" aria-labelledby="tabFile">
+        <div class="dropzone" id="dropZone" tabindex="0" role="button" aria-label="엑셀 또는 CSV 파일 선택">
+          <div class="dz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          </div>
+          <p class="dz-title">엑셀(.xlsx) 또는 CSV 파일을 여기로 끌어다 놓으세요</p>
+          <p class="dz-sub">또는 <span class="dz-link">파일 선택</span> · 5MB 이하 · 첫 시트만 읽습니다</p>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.csv,.txt" hidden />
+        </div>
+        <p class="hint">CSV는 엑셀에서 <em>다른 이름으로 저장 → CSV(쉼표로 분리)</em>로 내보낸 파일도 인식합니다. 한글 인코딩(EUC-KR)도 자동 처리합니다.</p>
+      </div>
+
+      <div class="tab-panel is-hidden" id="panelPaste" role="tabpanel" aria-labelledby="tabPaste">
+        <label class="field-label" for="pasteArea">엑셀 표를 그대로 복사해 붙여넣으세요</label>
+        <textarea id="pasteArea" class="paste-area" spellcheck="false" placeholder="거래일시&#9;적요&#9;입금액&#9;출금액&#9;거래후잔액&#10;2026-11-05 12:31&#9;스타벅스 수원역점&#9;&#9;34,500&#9;1,589,500"></textarea>
+        <div class="paste-actions">
+          <button type="button" class="btn btn-primary" id="pasteParseBtn">표로 만들기</button>
+          <span class="hint-inline">쉼표(,)·탭 둘 다 지원합니다.</span>
+        </div>
+      </div>
+
+      <div class="sample-strip">
+        <div>
+          <strong>양식이 없으신가요?</strong>
+          <span>교회 청년회 11월 내역 15건으로 먼저 둘러보세요.</span>
+        </div>
+        <button type="button" class="btn btn-outline" id="sampleBtn">샘플 데이터로 체험하기</button>
+      </div>
+
+      <p class="notice is-hidden" id="noticeBar" role="status"></p>
+    </section>
+
+    <!-- 작업 영역 -->
+    <div id="workspace" class="workspace is-hidden">
+      <!-- 2. 요약 -->
+      <section class="card" aria-labelledby="summaryTitle">
+        <div class="card-head card-head-row">
+          <div>
+            <h2 id="summaryTitle"><span class="num-chip">2</span> 결산 요약</h2>
+            <p class="card-sub" id="sourceLine">불러온 내역</p>
+          </div>
+          <button type="button" class="btn btn-text" id="resetBtn">내역 비우기</button>
+        </div>
+
+        <div class="meta-grid">
+          <label class="field">
+            <span class="field-label">모임·단체명</span>
+            <input type="text" id="orgInput" placeholder="예: ○○교회 청년회" maxlength="60" />
+          </label>
+          <label class="field">
+            <span class="field-label">결산 기간 <em class="muted">(자동 입력 · 수정 가능)</em></span>
+            <input type="text" id="periodInput" placeholder="예: 2026.11.01 ~ 2026.11.30" maxlength="60" />
+          </label>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat stat-in">
+            <span class="stat-label">총수입</span>
+            <strong class="stat-value" id="sumIncome">0원</strong>
+            <span class="stat-note" id="sumIncomeNote">0건</span>
+          </div>
+          <div class="stat stat-out">
+            <span class="stat-label">총지출</span>
+            <strong class="stat-value" id="sumExpense">0원</strong>
+            <span class="stat-note" id="sumExpenseNote">0건</span>
+          </div>
+          <div class="stat stat-bal">
+            <span class="stat-label" id="sumBalanceLabel">잔액</span>
+            <strong class="stat-value" id="sumBalance">0원</strong>
+            <span class="stat-note" id="sumBalanceNote">총수입 − 총지출</span>
+          </div>
+          <div class="stat stat-count">
+            <span class="stat-label">거래 건수</span>
+            <strong class="stat-value" id="sumCount">0건</strong>
+            <span class="stat-note" id="sumCountNote">전체 내역</span>
+          </div>
+        </div>
+
+        <div class="breakdown-grid">
+          <div class="panel">
+            <h3 class="panel-title">분류별 집계</h3>
+            <div class="table-wrap table-wrap-narrow">
+              <table class="data-table" id="breakdownTable">
+                <thead>
+                  <tr>
+                    <th scope="col">분류</th>
+                    <th scope="col" class="num">건수</th>
+                    <th scope="col" class="num">수입</th>
+                    <th scope="col" class="num">지출</th>
+                    <th scope="col" class="num">순액</th>
+                  </tr>
+                </thead>
+                <tbody id="breakdownBody"></tbody>
+                <tfoot id="breakdownFoot"></tfoot>
+              </table>
+            </div>
+            <p class="hint">분류를 누르면 아래 내역이 그 분류만 보여 줍니다.</p>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">분류별 비중</h3>
+            <ul class="chart" id="chartList"></ul>
+            <p class="hint">수입·지출을 합한 금액 기준입니다.</p>
+          </div>
+        </div>
+
+        <details class="rules" id="rulesPanel">
+          <summary>
+            <span class="rules-title">분류 규칙 편집</span>
+            <span class="rules-sub">자동 분류가 틀렸다면 키워드를 추가하세요 (쉼표로 구분)</span>
+          </summary>
+          <div class="rules-body">
+            <div id="rulesList" class="rules-list"></div>
+            <div class="rules-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="reapplyBtn">규칙으로 전체 다시 분류</button>
+              <button type="button" class="btn btn-text btn-sm" id="resetRulesBtn">규칙 기본값 복원</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- 3. 거래 내역 -->
+      <section class="card" aria-labelledby="detailTitle">
+        <div class="card-head card-head-row">
+          <div>
+            <h2 id="detailTitle"><span class="num-chip">3</span> 거래 내역</h2>
+            <p class="card-sub">분류는 표에서 바로 바꿀 수 있습니다. 잘못 들어온 줄은 삭제하세요.</p>
+          </div>
+          <div class="table-tools">
+            <input type="search" id="searchInput" class="search" placeholder="적요·거래처 검색" aria-label="거래 내역 검색" />
+            <button type="button" class="chip is-hidden" id="filterChip">
+              <span id="filterChipLabel">분류 필터</span>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap table-wrap-detail">
+          <table class="data-table detail-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-date">날짜</th>
+                <th scope="col">적요 / 거래처</th>
+                <th scope="col" class="num col-amt">입금</th>
+                <th scope="col" class="num col-amt">출금</th>
+                <th scope="col" class="num col-bal">잔액</th>
+                <th scope="col" class="col-cat">분류</th>
+                <th scope="col" class="col-del"><span class="sr-only">삭제</span></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-foot" id="rowCount">0건</p>
+      </section>
+
+      <!-- 4. 내보내기 -->
+      <section class="card" id="exportSection" aria-labelledby="exportTitle">
+        <div class="card-head">
+          <h2 id="exportTitle"><span class="num-chip">4</span> 보고서 내보내기</h2>
+          <p class="card-sub">엑셀은 <strong>회계보고</strong>와 <strong>상세내역</strong> 두 장으로 만들어집니다. 인쇄는 A4 보고서 서식으로 나옵니다.</p>
+        </div>
+        <div class="export-grid">
+          <button type="button" class="export-card" id="exportXlsxBtn">
+            <span class="export-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+            </span>
+            <span class="export-title">엑셀 보고서 다운로드</span>
+            <span class="export-sub">요약 + 상세 2시트 · .xlsx</span>
+          </button>
+          <button type="button" class="export-card" id="printBtn">
+            <span class="export-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 17h12v4H6z"/></svg>
+            </span>
+            <span class="export-title">인쇄 · PDF로 저장</span>
+            <span class="export-sub">제출용 A4 보고서</span>
+          </button>
+        </div>
+        <p class="privacy-inline">
+          <span aria-hidden="true">🔒</span> 입력하신 통장 내역은 서버로 전송되지 않고 브라우저 안에서만 처리됩니다. 새로고침하면 내역은 사라집니다.
+        </p>
+      </section>
+    </div>
+
+    <!-- 후원·문의 -->
+    <section class="support" id="support" aria-labelledby="supportTitle">
+      <div class="support-head">
+        <h2 id="supportTitle">이 도구가 도움이 되었다면</h2>
+        <p>소모임 회계 담당을 조금 더 가볍게 만들어 주세요.</p>
+      </div>
+      <div class="support-grid">
+        <article class="support-card">
+          <span class="support-emoji" aria-hidden="true">☕</span>
+          <h3>커피 한 잔 후원</h3>
+          <p>서버비도 광고도 없는 도구입니다. 후원금은 양식 추가와 업데이트에 쓰입니다.</p>
+          <a class="btn btn-outline btn-block" id="donateBtn" href="#" target="_blank" rel="noopener">후원하기</a>
+        </article>
+        <article class="support-card">
+          <span class="support-emoji" aria-hidden="true">🧾</span>
+          <h3>맞춤 양식 제작</h3>
+          <p>우리 단체 보고 양식에 맞춘 엑셀 서식과 자동 분류 규칙을 만들어 드립니다.</p>
+          <a class="btn btn-outline btn-block" id="contactBtn" href="#">문의하기</a>
+        </article>
+        <article class="support-card">
+          <span class="support-emoji" aria-hidden="true">📢</span>
+          <h3>광고·제휴</h3>
+          <p>소모임·교회·동호회를 대상으로 하는 서비스라면 함께 이야기해요.</p>
+          <a class="btn btn-outline btn-block" id="adBtn" href="#">제안하기</a>
+        </article>
+      </div>
+      <p class="support-note" id="supportNote">후원·문의 창구는 준비 중입니다. 열리는 대로 이 자리에서 안내드릴게요.</p>
+    </section>
+  </div>
+
+  <footer class="site-foot">
+    <div class="wrap foot-inner">
+      <div>
+        <strong>결산한장</strong>
+        <span class="foot-ver">v0.1 MVP</span>
+        <p class="foot-note">모든 계산과 파일 처리는 이용자의 브라우저에서만 이루어집니다.</p>
+      </div>
+      <p class="foot-note">© <span id="footYear">2026</span> 결산한장 · 통장 내역은 저장되지 않습니다.</p>
+    </div>
+  </footer>
+</main>
+
+<!-- 인쇄 전용 보고서 -->
+<section id="printReport" class="print-only" aria-hidden="true"></section>
+
+<div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
